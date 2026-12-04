@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rate Calculator & Waybill Generator | Digital Peak Logistics Ltd</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { background-color: #0d1b2a; color: white; font-family: 'Segoe UI', sans-serif; min-height: 100vh; padding: 30px 15px; }
+        .peak-card { background: rgba(255, 255, 255, 0.05); padding: 35px; border-radius: 20px; border: 1px solid #1b263b; box-shadow: 0 10px 30px rgba(0,0,0,0.5); max-width: 720px; margin: 0 auto; }
+        .form-control, .form-select { background-color: #1b263b; border: 1px solid #415a77; color: white; }
+        .form-control:focus, .form-select:focus { background-color: #1b263b; color: white; border-color: #25D366; box-shadow: none; }
+        .price-banner { background: rgba(37, 211, 102, 0.12); border: 1px solid #25D366; border-radius: 12px; padding: 15px; }
+    </style>
+</head>
+<body>
+    <div class="peak-card">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="h4 mb-0 fw-bold">DIGITAL <span style="color:#778da9;">PEAK</span> PORTAL</h1>
+                <small class="text-secondary">Zone Rate Calculator & Waybill Generator</small>
+            </div>
+            <a href="../index.html" class="btn btn-outline-light btn-sm rounded-pill"><i class="bi bi-arrow-left me-1"></i>Home</a>
+        </div>
+
+        <form id="bookingForm">
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label small text-secondary">Pickup Hub / Zone</label>
+                    <select id="pickupZone" class="form-select" required>
+                        <option value="Ejioku Hub">Ejioku Hub (Main Operational Hub)</option>
+                        <option value="Iwo Road">Iwo Road</option>
+                        <option value="Bodija">Bodija</option>
+                        <option value="Ring Road">Ring Road</option>
+                        <option value="Dugbe">Dugbe</option>
+                        <option value="Challenge">Challenge</option>
+                        <option value="Oluyole Industrial">Oluyole Industrial Estate</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small text-secondary">Drop-off Zone</label>
+                    <select id="dropoffZone" class="form-select" required>
+                        <option value="Iwo Road">Iwo Road</option>
+                        <option value="Ejioku Hub">Ejioku Hub</option>
+                        <option value="Bodija">Bodija</option>
+                        <option value="Ring Road">Ring Road</option>
+                        <option value="Dugbe">Dugbe</option>
+                        <option value="Challenge">Challenge</option>
+                        <option value="Oluyole Industrial">Oluyole Industrial Estate</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label small text-secondary">Cargo Category</label>
+                    <select id="packageCategory" class="form-select" required>
+                        <option value="Standard Parcel">Standard Parcel / Documents</option>
+                        <option value="Commercial Electronics">Commercial Electronics / Gadgets</option>
+                        <option value="Industrial & Plastic Pallets">Industrial Supplies / Plastic Pallets</option>
+                        <option value="E-Commerce Retail">E-Commerce Retail Box</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small text-secondary">Estimated Weight (kg)</label>
+                    <input type="number" id="weightKg" class="form-control" value="2" min="0.5" max="1000" step="0.5" required>
+                </div>
+            </div>
+
+            <div class="price-banner d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <span class="small text-secondary d-block">Estimated Dispatch Rate</span>
+                    <strong class="fs-4 text-white" id="estimatedPrice">₦2,000</strong>
+                </div>
+                <span class="badge bg-success">Instant Waybill</span>
+            </div>
+
+            <hr class="border-secondary opacity-25 my-4">
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label small text-secondary">Sender Name / Company</label>
+                    <input type="text" id="senderName" class="form-control" placeholder="e.g. Adebayo Enterprises" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small text-secondary">Sender Phone</label>
+                    <input type="tel" id="senderPhone" class="form-control" placeholder="080..." required>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label class="form-label small text-secondary">Receiver Name / Company</label>
+                    <input type="text" id="receiverName" class="form-control" placeholder="e.g. Sumal Receiving Bay" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small text-secondary">Receiver Phone</label>
+                    <input type="tel" id="receiverPhone" class="form-control" placeholder="080..." required>
+                </div>
+            </div>
+
+            <div class="d-grid">
+                <button type="submit" id="submitBtn" class="btn btn-success btn-lg rounded-pill fw-semibold">
+                    <i class="bi bi-qr-code me-2"></i>Generate Official Waybill
+                </button>
+            </div>
+        </form>
+
+        <div id="waybillReceipt" class="mt-4 d-none"></div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://tgkviwszsqoattdeqhfo.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_lV-EpVB5GWS77MQ9DsCi8A_OG4pdGKc';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const zoneRates = {
+            'Ejioku Hub': 1500,
+            'Iwo Road': 1500,
+            'Bodija': 2000,
+            'Dugbe': 2200,
+            'Ring Road': 2500,
+            'Challenge': 2500,
+            'Oluyole Industrial': 3000
+        };
+
+        function calculatePrice() {
+            const pickup = document.getElementById('pickupZone').value;
+            const dropoff = document.getElementById('dropoffZone').value;
+            const weight = parseFloat(document.getElementById('weightKg').value) || 1;
+            const category = document.getElementById('packageCategory').value;
+
+            let base = (zoneRates[pickup] + zoneRates[dropoff]) / 2;
+            if (pickup === dropoff) base = 1200;
+            if (weight > 5) base += (weight - 5) * 200;
+            if (category === 'Industrial & Plastic Pallets') base += 2500;
+
+            const total = Math.round(base / 100) * 100;
+            document.getElementById('estimatedPrice').textContent = '₦' + total.toLocaleString();
+            return total;
+        }
+
+        ['pickupZone', 'dropoffZone', 'weightKg', 'packageCategory'].forEach(id => {
+            document.getElementById(id).addEventListener('change', calculatePrice);
+            document.getElementById(id).addEventListener('input', calculatePrice);
+        });
+        calculatePrice();
+
+        document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating Waybill...';
+
+            const randomDigits = Math.floor(100 + Math.random() * 900);
+            const waybillId = `DPL-EJ-2027-${randomDigits}`;
+            const price = calculatePrice();
+            const pickupZone = document.getElementById('pickupZone').value;
+            const nowStr = new Date().toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' });
+
+            const payload = {
+                waybill_id: waybillId,
+                sender_name: document.getElementById('senderName').value.trim(),
+                sender_phone: document.getElementById('senderPhone').value.trim(),
+                receiver_name: document.getElementById('receiverName').value.trim(),
+                receiver_phone: document.getElementById('receiverPhone').value.trim(),
+                pickup_zone: pickupZone,
+                dropoff_zone: document.getElementById('dropoffZone').value,
+                package_category: document.getElementById('packageCategory').value,
+                weight_kg: parseFloat(document.getElementById('weightKg').value),
+                price_ngn: price,
+                status: 'Order Created',
+                status_history: [{
+                    status: 'Order Created',
+                    location: pickupZone,
+                    time: nowStr
+                }]
+            };
+
+            const { error } = await supabaseClient.from('waybills').insert([payload]);
+
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="bi bi-qr-code me-2"></i>Generate Official Waybill';
+
+            const receipt = document.getElementById('waybillReceipt');
+            receipt.classList.remove('d-none');
+
+            if (error) {
+                receipt.innerHTML = `<div class="alert alert-danger small">Could not create waybill: ${error.message}</div>`;
+                return;
+            }
+
+            const waMsg = encodeURIComponent(`Hello Digital Peak Operations, I just generated Waybill *${waybillId}* (${payload.pickup_zone} to ${payload.dropoff_zone}, ${payload.package_category}, ₦${price.toLocaleString()}).`);
+
+            receipt.innerHTML = `
+                <div class="p-4 rounded" style="background: rgba(37, 211, 102, 0.1); border: 1px solid #25D366;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-success">WAYBILL GENERATED</span>
+                        <small class="text-secondary">${nowStr}</small>
+                    </div>
+                    <h3 class="h4 text-info fw-bold mb-2">${waybillId}</h3>
+                    <p class="small mb-3">
+                        <strong>Route:</strong> ${payload.pickup_zone} &rarr; ${payload.dropoff_zone}<br>
+                        <strong>Cargo:</strong> ${payload.package_category} (${payload.weight_kg} kg)<br>
+                        <strong>Fee:</strong> ₦${price.toLocaleString()}
+                    </p>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <a href="../index.html" class="btn btn-outline-light btn-sm">Track on Homepage</a>
+                        <a href="https://wa.me/2349165441363?text=${waMsg}" class="btn btn-success btn-sm"><i class="bi bi-whatsapp me-1"></i>Send to Hub WhatsApp</a>
+                    </div>
+                </div>
+            `;
+            document.getElementById('bookingForm').reset();
+            calculatePrice();
+        });
+    </script>
+</body>
+</html>
