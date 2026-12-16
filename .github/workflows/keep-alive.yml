@@ -1,0 +1,18 @@
+name: Keep Supabase Awake
+
+on:
+  schedule:
+    # Runs at 08:00 UTC every 3 days
+    - cron: '0 8 */3 * *'
+  workflow_dispatch: # Allows you to trigger a manual test run anytime
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase Waybills Table
+        run: |
+          curl -f -s -o /dev/null \
+            "https://tgkviwszsqoattdeqhfo.supabase.co/rest/v1/waybills?select=waybill_id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" 
+          
