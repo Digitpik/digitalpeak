@@ -1,16 +1,15 @@
- name: Keep Supabase Awake
+name: Keep Supabase Awake
 
 on:
   schedule:
-    # Runs daily at 08:00 UTC
     - cron: '0 8 * * *'
-  workflow_dispatch: # Allows manual test runs anytime
+  workflow_dispatch:
 
 jobs:
   ping-supabase:
     runs-on: ubuntu-latest
     steps:
-      - name: Upsert Heartbeat Row (Write Activity)
+      - name: Upsert Heartbeat Row
         run: |
           curl -f -s -o /dev/null -X POST \
             "https://tgkviwszsqoattdeqhfo.supabase.co/rest/v1/heartbeat" \
@@ -19,8 +18,8 @@ jobs:
             -H "Prefer: resolution=merge-duplicates" \
             -d '{"id": 1, "last_ping": "'$(date -u +"%Y-%m-%dT%H:%M:%SZ")'"}'
 
-      - name: Read Waybills Table (Read Activity)
+      - name: Read Waybills Table
         run: |
           curl -f -s -o /dev/null \
             "https://tgkviwszsqoattdeqhfo.supabase.co/rest/v1/waybills?select=waybill_id&limit=1" \
-            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}"
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" 
